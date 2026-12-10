@@ -97,29 +97,6 @@ async def tournament_team_players(request, tournament_slug, team_slug):
     )
     possible_opponents = [ team for team in teams_in_tournament if team['slug'] != team_slug ]
 
-    # Use tuple of frozen keys as a unique group identifier
-    group_counts = {}
-
-    for item in player_stats:
-        key = (
-            json.dumps(item['tournament_player'], sort_keys=True),
-            json.dumps(item['stat'], sort_keys=True),
-            json.dumps(item['opponent'], sort_keys=True),
-        )
-
-        if key not in group_counts:
-            group_counts[key] = {
-                'tournament_player': item['tournament_player'],
-                'stat': item['stat'],
-                'opponent': item['opponent'],
-                'count': 1,
-            }
-        else:
-            group_counts[key]['count'] += 1
-
-    # Convert to list if needed
-    player_stats = list(group_counts.values())
-
     if request.method == 'POST':
         if 'opponent-selected' in request.POST:
             opponent_selected = int(request.POST.get('opponent-selected'))
@@ -165,7 +142,6 @@ async def tournament_team_players(request, tournament_slug, team_slug):
             'tournament_players':tournament_players,
             'stats':stats,
             'possible_opponents': possible_opponents,
-            'player_stats': player_stats,
             'submit_details':submit_details,
             'selected_opponent': selected_opponent,
             'has_selected_opponent': selected_opponent is not None,
