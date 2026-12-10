@@ -1,0 +1,28 @@
+{% extends "header.html" %}
+
+{% block content %}
+<section class="page-heading">
+    <span class="eyebrow">Team access</span>
+    <h1>Welcome back</h1>
+    <p>Sign in to manage league stats and tournament uploads.</p>
+</section>
+
+<section class="auth-card">
+    <h2>Sign in</h2>
+    <form action="./" method="POST">
+        {% csrf_token %}
+        <div class="input-field">
+            <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+            <label class="active" for="username">Username</label>
+        </div>
+        <div class="input-field">
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <label class="active" for="password">Password</label>
+        </div>
+        <button class="btn-large" type="submit" value="submit">Login</button>
+        {% if response %}
+            <p class="form-error" role="alert">{{ response }}</p>
+        {% endif %}
+    </form>
+</section>
+{% endblock %}

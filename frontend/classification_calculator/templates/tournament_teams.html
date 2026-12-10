@@ -1,0 +1,19 @@
+{% extends "header.html" %}
+
+{% block content %}
+
+<section class="page-heading">
+    <span class="eyebrow"><a href="/tournament/">Tournaments</a> / {{ tournament.year }}</span>
+    <h1>{{ tournament.city }} {{ tournament.year }}</h1>
+    <p>Select a team to view its tournament roster.</p>
+</section>
+
+<section class="team-list" aria-label="Teams in this tournament">
+    {% for team in teams_in_tournament %}
+        <a class="team-card" href="./{{ team.slug }}/">{{ team.city }} {{ team.name }}</a>
+    {% empty %}
+        <div class="content-card center">No teams are listed for this tournament yet.</div>
+    {% endfor %}
+</section>
+
+{% endblock %}

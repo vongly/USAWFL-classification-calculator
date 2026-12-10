@@ -1,0 +1,251 @@
+{% extends "header.html" %}
+
+{% block content %}
+
+{% for tournament_player in tournament_players %}	 					
+	<script>
+		$(function() {
+			$(".toggle-trigger-{{ tournament_player.id }}").click(function(){
+				$("#toggle-element-{{ tournament_player.id }}").slideToggle(300, "swing");
+			});
+		});
+	</script>
+{% endfor %}
+
+<section class="page-heading">
+    <span class="eyebrow">
+        <a href="/tournament/{{ tournament.slug }}/">{{ tournament.city }} {{ tournament.year }}</a>
+        / Team roster
+    </span>
+    <h1>{{ team.city }} {{ team.name }}</h1>
+    <p>Select players to build a lineup and review team's classification total.</p>
+</section>
+
+<form class="roster-form" action="" method="POST">
+    {% csrf_token %}
+
+    {% if user_staff_details.authenticated %}
+    <section class="opponent-toolbar content-card" style="margin-bottom: 4px;">
+            <label for="opponent-selected">Opponent</label>
+            <div class="opponent-controls">
+                {% if has_selected_opponent %}<span class="opponent-vs">vs.</span>{% endif %}
+                <select class="browser-default" id="opponent-selected" name="opponent-selected">
+                    <option value="" disabled {% if not has_selected_opponent %}selected{% endif %}>Choose an opponent</option>
+                    {% for opponent in possible_opponents %}
+                        <option value="{{ opponent.id }}" {% if selected_opponent == opponent.id %}selected{% endif %}>
+                            {{ opponent.city }} {{ opponent.name }}
+                        </option>
+                    {% endfor %}
+                    <option value="0" {% if selected_opponent == 0 %}selected{% endif %}>Demo</option>
+                </select>
+                <button class="btn blue darken-3" type="submit" name="opponent-selector">Select</button>
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="lineup-summary content-card center" aria-live="polite">
+        {% if submit_details.player_count > 0 %}
+            {% if submit_details.player_count == 7 %}
+                <div class="summary-metric success-text">
+                    Player count <strong>{{ submit_details.player_count }}</strong>
+                </div>
+            {% elif submit_details.player_count > 7 %}
+                <div class="summary-metric warning-text">
+                    Player count <strong>{{ submit_details.player_count }}</strong>
+                    <small>There are more than 7 players on the field.</small>
+                </div>
+            {% elif submit_details.player_count < 7 %}
+                <div class="summary-metric warning-text">
+                    Player count <strong>{{ submit_details.player_count }}</strong>
+                    <small>There are fewer than 7 players on the field.</small>
+                </div>
+            {% endif %}
+
+            {% if submit_details.classification_total <= 21 %}
+                <div class="summary-metric success-text">
+                    Classification total <strong>{{ submit_details.classification_total }}</strong>
+                </div>
+            {% elif submit_details.classification_total > 21 %}
+                <div class="summary-metric warning-text">
+                    Classification total <strong>{{ submit_details.classification_total }}</strong>
+                    <small>There are more than 21 classification points on the field.</small>
+                </div>
+            {% endif %}
+        {% elif submit_details.player_count == 0 %}
+            <div class="summary-metric warning-text">
+                Select players on the field
+                <small>No players are selected.</small>
+            </div>
+        {% else %}
+            <div class="summary-metric">Select players on the field</div>
+        {% endif %}
+    </section>
+
+    <section class="player-table" aria-label="Tournament roster">
+        <div class="player-grid-header grid-row">
+            <div>No.</div>
+            <div>Name</div>
+            <div>Class</div>
+            <div aria-hidden="true"></div>
+            <div></div>
+        </div>
+
+        {% for tournament_player in tournament_players %}
+            <div class="grid-row player-row toggle-trigger" data-player-id="{{ tournament_player.id }}">
+                <div class="toggle-trigger-{{ tournament_player.id }} expand-for-stats mid-font heavy-font" data-player-number="{{ tournament_player.player_number }}">
+                    #{{ tournament_player.player_number }}
+                </div>
+                <div class="toggle-trigger-{{ tournament_player.id }}">
+                    {{ tournament_player.player.last_name }}, {{ tournament_player.player.first_name }}
+                </div>
+                <div>{{ tournament_player.classification_value }}</div>
+                <div aria-hidden="true"></div>
+                <div class="classification-checkbox">
+                    <label>
+                        {% if tournament_player.id in submit_details.submitted_tournament_player_ids %}
+                            <input type="checkbox" class="filled-in" name="players_checked" checked value="{{ tournament_player.id }}">
+                        {% else %}
+                            <input type="checkbox" class="filled-in" name="players_checked" value="{{ tournament_player.id }}">
+                        {% endif %}
+                        <span></span>
+                    </label>
+                </div>
+            </div>
+
+            {% if user_staff_details.authenticated and stats and submit_details.opponent_selected >= 0 %}
+                <div class="toggle-container initiallyHidden" id="toggle-element-{{ tournament_player.id }}">
+                    {% for stat in stats %}
+                        <div class="grid-row stat-row">
+                            <div></div>
+                            <div class="stat-cell"
+                                data-stat-id="{{ stat.id }}"
+                                data-stat-name="{{ stat.name }}"
+                                data-player-id="{{ tournament_player.id }}"
+                                data-player-number="{{ tournament_player.player_number }}">
+                                <span>{{ stat.name }}</span>
+                                <i class="post-call-button tiny material-icons green-text text-darken-2">
+                                    add_circle
+                                </i>
+                            </div>
+                            <div></div>
+                            <div></div>
+                            <div></div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% empty %}
+            <p class="empty-state">No players are listed for this team in this tournament.</p>
+        {% endfor %}
+    </section>
+
+    <div class="roster-actions">
+        <button class="btn-large red darken-4" type="submit" name="clear">CLEAR</button>
+        <button class="btn-large blue darken-3" type="submit" name="submit">SUBMIT</button>
+    </div>
+</form>
+
+
+<script>
+
+
+</script>
+
+
+<script>
+
+	document.addEventListener("DOMContentLoaded", function () {
+		const opponentSelect = document.getElementById("opponent-selected");
+		const elems = document.querySelectorAll("select");
+		M.FormSelect.init(elems);
+
+		const callCooldowns = new Map();
+		const cooldownSeconds = 5;
+
+		document.addEventListener("click", function (e) {
+			const icon = e.target.closest(".post-call-button");
+			if (!icon) return;
+
+			const td = icon.closest(".stat-cell");
+			if (!td) return;
+
+			const statId = parseInt(td.dataset.statId);
+			const statName = td.dataset.statName;
+			const playerId = parseInt(td.dataset.playerId);
+			const playerNumber = td.dataset.playerNumber;
+
+			if (!opponentSelect || !opponentSelect.value) {
+				alert("Please select an opponent.");
+				return;
+			}
+
+			const opponentId = parseInt(opponentSelect.value);
+
+			const payload = {
+				opponent: opponentId,
+				tournament_player: playerId,
+				stat: statId
+			};
+
+			// Create a unique key for this call
+			const callKey = `${statId}-${playerId}-${opponentId}`;
+
+			// Check cooldown for this specific call
+			if (callCooldowns.has(callKey)) {
+				M.toast({
+					html: `The same stat cannot be record twice immediately, please wait ${cooldownSeconds} seconds.`,
+					displayLength: 3000,
+					classes: "toast-warning"
+				});
+				return;
+			}
+
+			// Demo -> skip POST
+			if (opponentId === 0) {
+				console.log("[Demo] Skipping POST");
+				M.toast({
+					html: `[Demo] ${statName} added for player #${playerNumber}`,
+					displayLength: 4000,
+					classes: "toast-large"
+				});
+				return;
+			}
+
+			// Sets cooldown on call
+			callCooldowns.set(callKey, true);
+			setTimeout(() => callCooldowns.delete(callKey), cooldownSeconds * 1000);
+
+			const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+			fetch("/player-stats/record/", {
+				method: "POST",
+				credentials: "same-origin",
+				headers: {
+					"Content-Type": "application/json",
+					"X-CSRFToken": csrfToken
+				},
+				body: JSON.stringify(payload)
+			})
+			.then(response => {
+				if (!response.ok) {
+					throw new Error(`POST failed with status ${response.status}`);
+				}
+				return response.json();
+			})
+			.then(data => {
+				console.log("✅ Stat added:", data);
+				M.toast({
+					html: `${statName} added for player #${playerNumber}`,
+					displayLength: 4000,
+					classes: "toast-large"
+				});
+			})
+			.catch(error => {
+				console.error("❌ POST failed:", error);
+				alert(`An error occurred: ${error.message || error}`);
+			});
+  		});
+	});
+
+</script>
+
+{% endblock %}
