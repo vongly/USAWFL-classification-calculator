@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: test
     env:
+      DJANGO_SECRET: ${{ secrets.DJANGO_SECRET }}
+      API_KEY: ${{ secrets.API_KEY }}
+      TOKEN_NAME: ${{ secrets.TOKEN_NAME }}
       ALLOWED_HOSTS: ${{ vars.ALLOWED_HOSTS }}
       DEBUG_SETTING: ${{ vars.DEBUG_SETTING }}
       API_BASE_URL: ${{ vars.API_BASE_URL }}
@@ -34,13 +37,13 @@ jobs:
       - name: Create CI environment file
         run: |
           {
-            printf 'ALLOWED_HOSTS=%s\n' "$ALLOWED_HOSTS"
-            printf 'DEBUG_SETTING=%s\n' "$DEBUG_SETTING"
             printf 'DJANGO_SECRET=%s\n' "$DJANGO_SECRET"
             printf 'API_KEY=%s\n' "$API_KEY"
+            printf 'TOKEN_NAME=%s\n' "$TOKEN_NAME"
+            printf 'ALLOWED_HOSTS=%s\n' "$ALLOWED_HOSTS"
+            printf 'DEBUG_SETTING=%s\n' "$DEBUG_SETTING"
             printf 'API_BASE_URL=%s\n' "$API_BASE_URL"
             printf 'API_BASE_URL_EXTERNAL=%s\n' "$API_BASE_URL_EXTERNAL"
-            printf 'TOKEN_NAME=%s\n' "$TOKEN_NAME"
             printf 'FRONTEND_BASE_URL=%s\n' "$FRONTEND_BASE_URL"
             printf 'FRONTEND_BASE_URL_EXTERNAL=%s\n' "$FRONTEND_BASE_URL_EXTERNAL"
             printf 'API_HEALTHCHECK_URL=%s\n' "$API_HEALTHCHECK_URL"
