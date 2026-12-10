@@ -9,6 +9,7 @@ DJANGO_SECRET = os.environ.get("DJANGO_SECRET")
 
 API_KEY = os.environ.get("API_KEY")
 API_BASE_URL = os.environ.get("API_BASE_URL")
+API_BASE_URL_EXTERNAL = os.environ.get("API_BASE_URL_EXTERNAL")
 
 TOKEN_NAME = os.environ.get("TOKEN_NAME")
 
