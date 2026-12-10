@@ -12,7 +12,7 @@ services:
         ASGI_MODULE: app.asgi
     ports:
       - "${API_PORT_EXTERNAL}:8000"
-    command: ["sh", "-c", "python manage.py migrate && uvicorn app.asgi:application --host 0.0.0.0 --port 8000 --workers 2"]
+    command: ["sh", "-c", "python manage.py migrate && uvicorn app.asgi:application --host 0.0.0.0 --port 8000 --workers 3"]
     volumes:
       - backend_static:/home/app/backend/static
     healthcheck:
@@ -38,7 +38,7 @@ services:
       args:
         APP_DIR: frontend
         ASGI_MODULE: app.asgi
-    command: ["uvicorn", "app.asgi:application", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    command: ["uvicorn", "app.asgi:application", "--host", "0.0.0.0", "--port", "8000", "--workers", "3"]
     ports:
       - "${FRONTEND_PORT_EXTERNAL}:8000"
   postgres_test:
