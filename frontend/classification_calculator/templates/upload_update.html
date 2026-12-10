@@ -1,0 +1,115 @@
+{% extends "header.html" %}
+
+{% block content %}
+<section class="page-heading">
+    <span class="eyebrow">Admin tools</span>
+    <h1>Roster upload</h1>
+    <p>Add players to tournaments or update existing tournament rosters with a CSV file.</p>
+</section>
+
+{% if upload_error_message %}
+    <p class="form-error" role="alert">{{ upload_error_message }}</p>
+{% endif %}
+
+<section class="form-card">
+    <h2>Upload a CSV roster</h2>
+    <p>Choose a roster file, then upload it to add or update tournament players.</p>
+    <form action="./" method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="file-field input-field">
+            <div class="btn red darken-4">
+                <span>Choose file</span>
+                <input type="file" name="upload_file" accept=".csv">
+            </div>
+            <div class="file-path-wrapper">
+                <input class="file-path validate" type="text" aria-label="Selected file name">
+            </div>
+        </div>
+        <button class="btn-large red darken-4" type="submit" value="submit">Upload Roster</button>
+    </form>
+    <div style="height: 30px;"></div>
+    <div class="upload-actions">
+        <button
+            type="button"
+            data-target="upload_requirements"
+            class="btn-small modal-trigger blue darken-3">
+            see requirements
+        </button>
+    </div>
+    <div class="upload-actions">
+        <a href="/upload/template/">download the roster CSV template</a>
+    </div>
+</section>
+
+<details class="admin-disclosure">
+    <summary>Browse existing tournaments and teams</summary>
+    <div class="admin-disclosure-content admin-reference-grid">
+        <section>
+            <h2>Tournaments</h2>
+            <div class="table-wrap upload-table">
+                <table>
+                    <thead><tr><th>City</th><th>Year</th></tr></thead>
+                    <tbody>
+                        {% for tournament in tournaments %}
+                            <tr>
+                                <td>{{ tournament.city }}</td>
+                                <td>{{ tournament.year }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="2">No tournaments found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section>
+            <h2>Teams</h2>
+            <div class="table-wrap upload-table">
+                <table>
+                    <thead><tr><th>City</th><th>Team</th></tr></thead>
+                    <tbody>
+                        {% for team in teams %}
+                            <tr>
+                                <td>{{ team.city }}</td>
+                                <td>{{ team.name }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="2">No teams found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</details>
+
+<div id="upload_requirements" class="modal" aria-labelledby="upload-requirements-title">
+    <div class="modal-content">
+        <span class="eyebrow">Before you upload</span>
+        <h2 id="upload-requirements-title">CSV requirements</h2>
+        <ul class="bulleted browser-default upload-list">
+            <li>
+                Include these columns:
+                <ul>
+                    <li><code>tournament_city</code></li>
+                    <li><code>tournament_year</code></li>
+                    <li><code>player_first_name</code></li>
+                    <li><code>player_last_name</code></li>
+                    <li><code>player_team_city</code></li>
+                    <li><code>player_team_name</code></li>
+                    <li><code>player_number</code></li>
+                    <li><code>player_classification_value</code></li>
+                </ul>
+            </li>
+            <li>Every field must have a value.</li>
+            <li>Tournament city and year must match an existing tournament.</li>
+            <li>Team city and name must match an existing team.</li>
+            <li>Player classification values must be between 1 and 5.</li>
+            <li>Player numbers must be between 0 and 99.</li>
+        </ul>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="modal-close btn-small red darken-4">Close</button>
+    </div>
+</div>
+{% endblock %}

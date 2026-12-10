@@ -1,0 +1,42 @@
+# Git metadata and automation config
+.git
+.github
+.gitignore
+.dockerignore
+
+# Environment files and credentials
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Python environments, caches, and generated files
+.venv/
+**/.venv/
+venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+**/*.py[cod]
+*.sqlite3
+**/*.sqlite3
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+**/.mypy_cache/
+.ruff_cache/
+**/.ruff_cache/
+.tox/
+**/.tox/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Local editor and log files
+.DS_Store
+**/.DS_Store
+*.log

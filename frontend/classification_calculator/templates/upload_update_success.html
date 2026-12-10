@@ -1,0 +1,52 @@
+{% extends "header.html" %}
+
+{% block content %}
+<section class="page-heading">
+    <span class="eyebrow">Roster upload</span>
+    <h1>Updates complete</h1>
+    <p>Your upload has been processed.</p>
+</section>
+
+<div class="upload-results">
+    {% if players_created %}
+        <section class="content-card">
+            <h2 class="success-text">{{ players_created|length }} new players created</h2>
+            <ol>
+                {% for player in players_created %}
+                    <li>{{ player.team.city }} {{ player.team.name }} — {{ player.first_name }}, {{ player.last_name }}</li>
+                {% endfor %}
+            </ol>
+        </section>
+    {% endif %}
+
+    {% if tournament_players_created %}
+        <section class="content-card">
+            <h2 class="success-text">{{ tournament_players_created|length }} players added to tournaments</h2>
+            <ol>
+                {% for tp in tournament_players_created %}
+                    <li>
+                        {{ tp.tournament.city }} {{ tp.tournament.year }}:
+                        {{ tp.player.team.city }} {{ tp.player.team.name }} —
+                        {{ tp.player.first_name }}, {{ tp.player.last_name }} #{{ tp.player_number }}
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+    {% endif %}
+
+    {% if tournament_players_updated %}
+        <section class="content-card">
+            <h2 class="success-text">{{ tournament_players_updated|length }} tournament players updated</h2>
+            <ol>
+                {% for tp in tournament_players_updated %}
+                    <li>
+                        {{ tp.tournament.city }} {{ tp.tournament.year }}:
+                        {{ tp.player.team.city }} {{ tp.player.team.name }} —
+                        {{ tp.player.first_name }}, {{ tp.player.last_name }} #{{ tp.player_number }}
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}
