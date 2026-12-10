@@ -88,7 +88,7 @@ async def tournament_team_players(request, tournament_slug, team_slug):
     for response in responses:
         response.raise_for_status()
 
-    tournament, team, tournament_players, stats, teams_in_tournament, player_stats = (
+    tournament, team, tournament_players, stats, teams_in_tournament = (
         response.json() for response in responses
     )
     possible_opponents = [ team for team in teams_in_tournament if team['slug'] != team_slug ]
