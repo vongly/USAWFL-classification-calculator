@@ -84,10 +84,6 @@ async def tournament_team_players(request, tournament_slug, team_slug):
                 f'{ API_BASE_URL }/teams/',
                 params={"tournament": tournament_slug},
             ),
-            client.get(
-                f'{ API_BASE_URL }/player_stats/',
-                params={"tournament": tournament_slug, "team": team_slug},
-            ),
         )
     for response in responses:
         response.raise_for_status()
