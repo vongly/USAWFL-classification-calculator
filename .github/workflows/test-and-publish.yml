@@ -1,0 +1,117 @@
+name: Test and publish containers
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Run backend and frontend tests
+    runs-on: ubuntu-latest
+    env:
+      ALLOWED_HOSTS: ${{ vars.ALLOWED_HOSTS }}
+      DEBUG_SETTING: ${{ vars.DEBUG_SETTING }}
+      #DJANGO_SECRET: ${{ secrets.DJANGO_SECRET }}
+      #API_KEY: ${{ secrets.API_KEY }}
+      #TOKEN_NAME: ${{ vars.TOKEN_NAME }}
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+      API_BASE_URL_EXTERNAL: ${{ vars.API_BASE_URL_EXTERNAL }}
+      FRONTEND_BASE_URL: ${{ vars.FRONTEND_BASE_URL }}
+      FRONTEND_BASE_URL_EXTERNAL: ${{ vars.FRONTEND_BASE_URL_EXTERNAL }}
+      API_HEALTHCHECK_URL: ${{ vars.API_HEALTHCHECK_URL }}
+      API_PORT_EXTERNAL: ${{ vars.API_PORT_EXTERNAL }}
+      FRONTEND_PORT_EXTERNAL: ${{ vars.FRONTEND_PORT_EXTERNAL }}
+      POSTGRES_NAME_TEST: ${{ vars.POSTGRES_NAME_TEST }}
+      POSTGRES_USER_TEST: ${{ vars.POSTGRES_USER_TEST }}
+      POSTGRES_PASSWORD_TEST: ${{ secrets.POSTGRES_PASSWORD_TEST }}
+      POSTGRES_HOST_TEST: ${{ vars.POSTGRES_HOST_TEST }}
+      POSTGRES_PORT_TEST: ${{ vars.POSTGRES_PORT_TEST }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Create CI environment file
+        run: |
+          {
+            printf 'ALLOWED_HOSTS=%s\n' "$ALLOWED_HOSTS"
+            printf 'DEBUG_SETTING=%s\n' "$DEBUG_SETTING"
+            printf 'DJANGO_SECRET=%s\n' "$DJANGO_SECRET"
+            printf 'API_KEY=%s\n' "$API_KEY"
+            printf 'API_BASE_URL=%s\n' "$API_BASE_URL"
+            printf 'API_BASE_URL_EXTERNAL=%s\n' "$API_BASE_URL_EXTERNAL"
+            printf 'TOKEN_NAME=%s\n' "$TOKEN_NAME"
+            printf 'FRONTEND_BASE_URL=%s\n' "$FRONTEND_BASE_URL"
+            printf 'FRONTEND_BASE_URL_EXTERNAL=%s\n' "$FRONTEND_BASE_URL_EXTERNAL"
+            printf 'API_HEALTHCHECK_URL=%s\n' "$API_HEALTHCHECK_URL"
+            printf 'API_PORT_EXTERNAL=%s\n' "$API_PORT_EXTERNAL"
+            printf 'FRONTEND_PORT_EXTERNAL=%s\n' "$FRONTEND_PORT_EXTERNAL"
+            printf 'POSTGRES_NAME_TEST=%s\n' "$POSTGRES_NAME_TEST"
+            printf 'POSTGRES_USER_TEST=%s\n' "$POSTGRES_USER_TEST"
+            printf 'POSTGRES_PASSWORD_TEST=%s\n' "$POSTGRES_PASSWORD_TEST"
+            printf 'POSTGRES_HOST_TEST=%s\n' "$POSTGRES_HOST_TEST"
+            printf 'POSTGRES_PORT_TEST=%s\n' "$POSTGRES_PORT_TEST"
+          } > .env
+
+      - name: Run backend tests with the Compose test database
+        run: docker compose run --build --rm backend-tests
+
+      - name: Run frontend tests
+        run: >-
+          docker compose run --build --rm --no-deps frontend
+          python manage.py test classification_calculator.tests --verbosity 2
+
+      - name: Stop test containers and remove test data
+        if: always()
+        run: docker compose down --volumes --remove-orphans
+
+  publish:
+    name: Publish images to GitHub Container Registry
+    needs: tests
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set image tags
+        run: |
+          repository="$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          printf 'BACKEND_IMAGE=ghcr.io/%s-backend:%s\n' "$repository" "$GITHUB_SHA" >> "$GITHUB_ENV"
+          printf 'FRONTEND_IMAGE=ghcr.io/%s-frontend:%s\n' "$repository" "$GITHUB_SHA" >> "$GITHUB_ENV"
+          printf 'BACKEND_LATEST_IMAGE=ghcr.io/%s-backend:latest\n' "$repository" >> "$GITHUB_ENV"
+          printf 'FRONTEND_LATEST_IMAGE=ghcr.io/%s-frontend:latest\n' "$repository" >> "$GITHUB_ENV"
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and publish backend image
+        run: |
+          docker build \
+            --build-arg APP_DIR=backend \
+            --build-arg ASGI_MODULE=app.asgi \
+            --tag "$BACKEND_IMAGE" \
+            .
+          docker tag "$BACKEND_IMAGE" "$BACKEND_LATEST_IMAGE"
+          docker push "$BACKEND_IMAGE"
+          docker push "$BACKEND_LATEST_IMAGE"
+
+      - name: Build and publish frontend image
+        run: |
+          docker build \
+            --build-arg APP_DIR=frontend \
+            --build-arg ASGI_MODULE=app.asgi \
+            --tag "$FRONTEND_IMAGE" \
+            .
+          docker tag "$FRONTEND_IMAGE" "$FRONTEND_LATEST_IMAGE"
+          docker push "$FRONTEND_IMAGE"
+          docker push "$FRONTEND_LATEST_IMAGE"

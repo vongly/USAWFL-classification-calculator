@@ -1,0 +1,46 @@
+{% extends "header.html" %}
+
+{% block content %}
+
+{% for year in years %}	 					
+<script>
+	$(function() {
+			$("#toggle_button_{{ year }}").click(function(){
+				$("#toggle_element_{{ year }}").slideToggle(300, "swing");
+			});
+	});
+</script>
+{% endfor %}
+
+<section class="page-heading">
+    <span class="eyebrow">Season archive</span>
+    <h1>Tournaments</h1>
+    <p>Choose a season to browse its tournaments and teams.</p>
+</section>
+
+<section class="year-list" aria-label="Tournament seasons">
+    {% for year in years %}
+        <div>
+            <button
+                type="button"
+                class="year-row toggle-trigger"
+                id="toggle_button_{{ year }}"
+                data-year="{{ year }}"
+                aria-controls="toggle_element_{{ year }}"
+                aria-expanded="false">
+                <span>{{ year }}</span>
+            </button>
+            <div class="toggle-container initiallyHidden tournament-links" id="toggle_element_{{ year }}">
+                {% for tournament in tournaments %}
+                    {% if year == tournament.year %}
+                        <a class="tournament-card" href="/tournament/{{ tournament.slug }}/">
+                            <span>{{ tournament.city }} {{ tournament.year }}</span>
+                        </a>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+</section>
+
+{% endblock %}
