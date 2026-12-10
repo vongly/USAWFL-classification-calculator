@@ -11,6 +11,7 @@ jobs:
   tests:
     name: Run backend and frontend tests
     runs-on: ubuntu-latest
+    environment: test 
     env:
       ALLOWED_HOSTS: ${{ vars.ALLOWED_HOSTS }}
       DEBUG_SETTING: ${{ vars.DEBUG_SETTING }}
