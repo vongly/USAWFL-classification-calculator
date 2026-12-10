@@ -1,7 +1,14 @@
 from django.http import HttpResponse, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import render, HttpResponseRedirect
+from django.core.cache import cache
 
-from utils.helpers import delete_session_item, get_session_item, render_async, set_session_item
+from utils.helpers import (
+    delete_session_item, 
+    get_session_item, 
+    render_async, 
+    set_session_item, 
+    cached_api_get
+)
 
 import asyncio
 import httpx
@@ -60,6 +67,7 @@ async def tournament_teams(request, tournament_slug):
         }
     )
 
+
 async def tournament_team_players(request, tournament_slug, team_slug):
     user_staff_details = request.user_staff_details
 
@@ -68,30 +76,65 @@ async def tournament_team_players(request, tournament_slug, team_slug):
         await delete_session_item(request, 'submit_details')
     selected_opponent = submit_details.get('opponent_selected') if submit_details else None
 
-    async with httpx.AsyncClient(timeout=API_TIMEOUT) as client:
-        responses = await asyncio.gather(
-            client.get(f'{ API_BASE_URL }/tournaments/{ tournament_slug }/'),
-            client.get(f'{ API_BASE_URL }/teams/{ team_slug }/'),
-            client.get(
-                f'{ API_BASE_URL }/tournament_players/',
-                params={"tournament": tournament_slug, "team": team_slug},
-            ),
-            client.get(
-                f'{ API_BASE_URL }/stats/',
-                params={"active": "true/"},
-            ),
-            client.get(
-                f'{ API_BASE_URL }/teams/',
-                params={"tournament": tournament_slug},
-            ),
-        )
-    for response in responses:
-        response.raise_for_status()
+    # Refresh cache when the user clicks the refresh button
+    if request.method == 'POST' and 'refresh-cache' in request.POST:
+        cache_keys = [
+            f'tournament:{tournament_slug}',
+            f'team:{team_slug}',
+            f'tournament_players:{tournament_slug}:{team_slug}',
+            'active_stats',
+            f'tournament_teams:{tournament_slug}',
+        ]
 
-    tournament, team, tournament_players, stats, teams_in_tournament = (
-        response.json() for response in responses
-    )
-    possible_opponents = [ team for team in teams_in_tournament if team['slug'] != team_slug ]
+        await cache.adelete_many(cache_keys)
+
+        return HttpResponseRedirect(
+            f'/tournament/{tournament_slug}/{team_slug}/'
+        )
+
+    async with httpx.AsyncClient(timeout=API_TIMEOUT) as client:
+        tournament, team, tournament_players, stats, teams_in_tournament = (
+            await asyncio.gather(
+                cached_api_get(
+                    client=client,
+                    url=f'{API_BASE_URL}/tournaments/{tournament_slug}/',
+                    cache_key=f'tournament:{tournament_slug}',
+                    timeout=3600,
+                ),
+                cached_api_get(
+                    client=client,
+                    url=f'{API_BASE_URL}/teams/{team_slug}/',
+                    cache_key=f'team:{team_slug}',
+                    timeout=3600,
+                ),
+                cached_api_get(
+                    client=client,
+                    url=f'{API_BASE_URL}/tournament_players/',
+                    cache_key=f'tournament_players:{tournament_slug}:{team_slug}',
+                    params={"tournament": tournament_slug, "team": team_slug},
+                    timeout=3600,
+                ),
+                cached_api_get(
+                    client=client,
+                    url=f'{API_BASE_URL}/stats/',
+                    cache_key='active_stats',
+                    params={"active": "true/"},
+                    timeout=3600,
+                ),
+                cached_api_get(
+                    client=client,
+                    url=f'{API_BASE_URL}/teams/',
+                    cache_key=f'tournament_teams:{tournament_slug}',
+                    params={"tournament": tournament_slug},
+                    timeout=3600,
+                ),
+            )
+        )
+
+    possible_opponents = [
+        team for team in teams_in_tournament
+        if team['slug'] != team_slug
+    ]
 
     if request.method == 'POST':
         if 'opponent-selected' in request.POST:
@@ -107,13 +150,22 @@ async def tournament_team_players(request, tournament_slug, team_slug):
 
         if 'clear' in request.POST:
             pass
+
         elif 'submit' in request.POST:
-
             submitted_tournament_player_ids_strings = request.POST.getlist('players_checked')
-            submitted_tournament_player_ids = [ int(id) for id in submitted_tournament_player_ids_strings ]
-            submitted_players = [ tournament_player for tournament_player in tournament_players if tournament_player['id'] in submitted_tournament_player_ids ]
+            submitted_tournament_player_ids = [
+                int(id) for id in submitted_tournament_player_ids_strings
+            ]
+            submitted_players = [
+                tournament_player
+                for tournament_player in tournament_players
+                if tournament_player['id'] in submitted_tournament_player_ids
+            ]
 
-            classification_values = [ int(player['classification_value']) for player in submitted_players ]
+            classification_values = [
+                int(player['classification_value'])
+                for player in submitted_players
+            ]
 
             player_count = len(classification_values)
             classification_total = sum(classification_values)
@@ -127,22 +179,27 @@ async def tournament_team_players(request, tournament_slug, team_slug):
 
             await set_session_item(request, 'submit_details', submit_details)
 
-            return HttpResponseRedirect(f'/tournament/{ tournament_slug }/{ team_slug }/')
-        return HttpResponseRedirect(f'/tournament/{ tournament_slug }/{ team_slug }/')
+            return HttpResponseRedirect(
+                f'/tournament/{tournament_slug}/{team_slug}/'
+            )
+
+        return HttpResponseRedirect(
+            f'/tournament/{tournament_slug}/{team_slug}/'
+        )
+
     return await render_async(request, 'tournament_team_players.html', {
-            'user_staff_details': user_staff_details,
-            'tournament_slug': tournament_slug,
-            'team_slug': team_slug,
-            'tournament':tournament,
-            'team':team,
-            'tournament_players':tournament_players,
-            'stats':stats,
-            'possible_opponents': possible_opponents,
-            'submit_details':submit_details,
-            'selected_opponent': selected_opponent,
-            'has_selected_opponent': selected_opponent is not None,
-        }
-    )
+        'user_staff_details': user_staff_details,
+        'tournament_slug': tournament_slug,
+        'team_slug': team_slug,
+        'tournament': tournament,
+        'team': team,
+        'tournament_players': tournament_players,
+        'stats': stats,
+        'possible_opponents': possible_opponents,
+        'submit_details': submit_details,
+        'selected_opponent': selected_opponent,
+        'has_selected_opponent': selected_opponent is not None,
+    })
 
 
 async def create_player_stat(request):

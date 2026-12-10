@@ -99,3 +99,26 @@ async def render_async(request, template_name, context=None):
         template_name,
         context=context,
     )
+
+async def cached_api_get(
+    client,
+    url,
+    cache_key,
+    params=None,
+    timeout=3600,
+):
+    from django.core.cache import cache
+
+    data = await cache.aget(cache_key)
+
+    if data is not None:
+        return data
+
+    response = await client.get(url, params=params)
+    response.raise_for_status()
+
+    data = response.json()
+
+    await cache.aset(cache_key, data, timeout=timeout)
+
+    return data

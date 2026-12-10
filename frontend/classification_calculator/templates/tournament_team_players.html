@@ -144,7 +144,15 @@
         <button class="btn-large blue darken-3" type="submit" name="submit">SUBMIT</button>
     </div>
 </form>
-
+<div style="height: 20px;"></div>
+<div class="roster-actions">
+    <form method="POST">
+        {% csrf_token %}
+        <button class="btn-large red darken-4" type="submit" name="refresh-cache" value="1">
+            REFRESH
+        </button>
+    </form>
+</div>
 
 <script>
 
