@@ -1,7 +1,6 @@
 name: Test and publish containers
 
 on:
-  push:
   pull_request:
 
 permissions:
@@ -11,13 +10,10 @@ jobs:
   tests:
     name: Run backend and frontend tests
     runs-on: ubuntu-latest
-    environment: test 
+    environment: test
     env:
       ALLOWED_HOSTS: ${{ vars.ALLOWED_HOSTS }}
       DEBUG_SETTING: ${{ vars.DEBUG_SETTING }}
-      #DJANGO_SECRET: ${{ secrets.DJANGO_SECRET }}
-      #API_KEY: ${{ secrets.API_KEY }}
-      #TOKEN_NAME: ${{ vars.TOKEN_NAME }}
       API_BASE_URL: ${{ vars.API_BASE_URL }}
       API_BASE_URL_EXTERNAL: ${{ vars.API_BASE_URL_EXTERNAL }}
       FRONTEND_BASE_URL: ${{ vars.FRONTEND_BASE_URL }}
