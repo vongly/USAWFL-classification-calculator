@@ -36,3 +36,5 @@ htmlcov/
 *.csv
 .DS_Store
 Thumbs.db
+
+_github_env.py
